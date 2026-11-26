@@ -28,5 +28,8 @@ jobs:
 
       - name: Verify Code Syntax
         run: |
-          python -m py_compile auto_outreach.py
-          echo "Python core scripts compiled with zero syntax errors!"
+          python -m py_compile auto_outreach.py app_gui.py core/*.py tests/*.py
+          echo "All Python modules compiled with zero syntax errors!"
+
+      - name: Run Core Unit Tests
+        run: python -m unittest discover -s tests -v

@@ -8,6 +8,7 @@ for WhatsApp outreach sessions. Uses a modern, developer-tool design system
 
 import os
 import csv
+import html
 import json
 from datetime import datetime
 from typing import List, Dict, Any
@@ -69,24 +70,28 @@ def generate_campaign_reports(
             badge_text = "FAILED"
             row_data_status = "failed"
 
-        msg_snip = r.get("message_preview", "")
-        if len(msg_snip) > 100:
-            msg_snip = msg_snip[:100] + "..."
+        raw_msg = str(r.get("message_preview", "") or "")
+        msg_snip = raw_msg[:100] + "..." if len(raw_msg) > 100 else raw_msg
 
-        name_display = r.get("name") if r.get("name") else '<span class="text-dim">—</span>'
+        safe_phone = html.escape(str(r.get("phone", "") or ""), quote=True)
+        safe_name = html.escape(str(r.get("name", "") or ""), quote=True)
+        safe_time = html.escape(str(r.get("timestamp", "") or ""), quote=True)
+        safe_msg_full = html.escape(raw_msg, quote=True)
+        safe_msg_snip = html.escape(msg_snip, quote=True)
+        name_display = safe_name if safe_name else '<span class="text-dim">—</span>'
 
         rows_html += f"""
-        <tr data-status="{row_data_status}" data-search="{r.get('phone', '')} {r.get('name', '')} {msg_snip}">
+        <tr data-status="{row_data_status}" data-search="{safe_phone} {safe_name} {safe_msg_snip}">
           <td class="col-idx">{idx:02d}</td>
-          <td class="col-phone"><code>+{r.get('phone', '')}</code></td>
+          <td class="col-phone"><code>+{safe_phone}</code></td>
           <td class="col-name">{name_display}</td>
           <td class="col-status"><span class="status-pill {badge_class}">● {badge_text}</span></td>
-          <td class="col-time"><span class="mono-time">{r.get('timestamp', '')}</span></td>
-          <td class="col-msg"><span class="msg-snippet" title="{r.get('message_preview', '')}">{msg_snip}</span></td>
+          <td class="col-time"><span class="mono-time">{safe_time}</span></td>
+          <td class="col-msg"><span class="msg-snippet" title="{safe_msg_full}">{safe_msg_snip}</span></td>
         </tr>
         """
 
-    records_json = json.dumps(records)
+    safe_campaign = html.escape(str(campaign_name or "WhatsApp Outreach Campaign"), quote=True)
 
     # 3. Modern, Restrained Enterprise Dashboard HTML & CSS
     html_content = f"""<!DOCTYPE html>
@@ -94,7 +99,7 @@ def generate_campaign_reports(
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>{campaign_name} - Session Telemetry</title>
+  <title>{safe_campaign} - Session Telemetry</title>
   <style>
     :root {{
       --bg: #0D1117;

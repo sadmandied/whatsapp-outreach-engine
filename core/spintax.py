@@ -39,8 +39,9 @@ def interpolate_variables(template: str, data: Dict[str, Any], default_name: str
 
     for key, val in data_resolved.items():
         if val is not None:
+            val_str = str(val)
             regex = re.compile(rf'\{{{re.escape(key)}\}}', re.IGNORECASE)
-            template = regex.sub(str(val), template)
+            template = regex.sub(lambda _, v=val_str: v, template)
 
     # Clean up any unresolved {var} tags with a blank or reasonable default
     template = re.sub(r'\{[a-zA-Z0-9_]+\}', '', template)
